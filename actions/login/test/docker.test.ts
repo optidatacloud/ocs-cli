@@ -28,7 +28,7 @@ function fakeChild(exitCode: number, stderr = "") {
 describe("dockerLogin", () => {
   beforeEach(() => spawn.mockReset());
 
-  it("passa a senha pelo stdin, nunca pelos argumentos", async () => {
+  it("passes the password on stdin, never as an argument", async () => {
     const fake = fakeChild(0);
     spawn.mockReturnValue(fake.child);
     await dockerLogin("registry.example", "robot$x", "s3cr3t");
@@ -45,10 +45,10 @@ describe("dockerLogin", () => {
     expect(fake.written()).toBe("s3cr3t");
   });
 
-  it("rejeita com o stderr quando o docker falha", async () => {
+  it("rejects with stderr when docker fails", async () => {
     spawn.mockReturnValue(fakeChild(1, "unauthorized").child);
     await expect(dockerLogin("registry.example", "u", "p")).rejects.toThrow(
-      /código 1\): unauthorized/,
+      /exit code 1\): unauthorized/,
     );
   });
 });

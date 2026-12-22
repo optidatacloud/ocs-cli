@@ -20,14 +20,14 @@ export const dockerLogin: DockerLogin = (host, username, password) =>
       stderr += chunk.toString();
     });
     child.on("error", (error) =>
-      reject(new Error(`Não foi possível executar o docker: ${error.message}`)),
+      reject(new Error(`Could not run docker: ${error.message}`)),
     );
     child.on("close", (code) => {
       if (code === 0) resolve();
       else
         reject(
           new Error(
-            `docker login em ${host} falhou (código ${code}): ${stderr.trim()}`,
+            `docker login to ${host} failed (exit code ${code}): ${stderr.trim()}`,
           ),
         );
     });

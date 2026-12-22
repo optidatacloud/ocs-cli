@@ -22,17 +22,17 @@ export interface ExchangeRequest {
 
 const ERROR_HINTS: Record<string, string> = {
   WI_INVALID_REQUEST:
-    "Requisição inválida. Confira `rule` e, quando `rule` for o nome da regra, informe `project`.",
+    "Invalid request. Check `rule` and, when `rule` is the rule name, set `project`.",
   WI_INVALID_TOKEN:
-    "Token OIDC recusado (assinatura, emissor, audience ou validade). A audience deve ser https://cloud.optidata.com e o relógio do runner precisa estar correto.",
+    "OIDC token rejected (signature, issuer, audience or validity). The audience must be https://cloud.optidata.com and the runner clock must be correct.",
   WI_TOKEN_REPLAYED:
-    "Este token OIDC já foi usado. Cada execução da action pede um token novo; não reutilize tokens entre passos.",
+    "This OIDC token was already used. Each run of the action requests a new token; do not reuse tokens across steps.",
   WI_RULE_MISMATCH:
-    "A regra não autoriza este workflow: repositório, owner, branch/ambiente ou evento (pull_request_target) não correspondem à condição da regra.",
+    "The rule does not authorize this workflow: the repository, owner, branch/environment or event (pull_request_target) does not match the rule condition.",
   WI_RULE_NOT_FOUND:
-    "Regra não encontrada. Confira o id ou o nome em `rule` e o `project`.",
+    "Rule not found. Check the id or name in `rule` and the `project`.",
   WI_REGISTRY_UNAVAILABLE:
-    "Um registry da regra está indisponível (removido ou suspenso).",
+    "A registry of the rule is unavailable (removed or suspended).",
 };
 
 export class ExchangeError extends Error {
@@ -69,13 +69,13 @@ export function describeError(
   const hint =
     (code && ERROR_HINTS[code]) ??
     (status === 429
-      ? "Limite de trocas da regra atingido. Tente novamente em instantes."
+      ? "Exchange rate limit reached for this rule. Try again shortly."
       : undefined);
   const parts = [
-    `Troca de identidade falhou (HTTP ${status}${code ? `, ${code}` : ""}).`,
+    `Identity exchange failed (HTTP ${status}${code ? `, ${code}` : ""}).`,
   ];
   if (hint) parts.push(hint);
-  if (serverMessage) parts.push(`Servidor: ${serverMessage}`);
+  if (serverMessage) parts.push(`Server: ${serverMessage}`);
   return parts.join(" ");
 }
 
@@ -105,7 +105,7 @@ export async function exchange(
     });
   } catch (error) {
     throw new ExchangeError(
-      `Não foi possível contatar ${url.origin}: ${(error as Error).message}`,
+      `Could not reach ${url.origin}: ${(error as Error).message}`,
       0,
     );
   }
@@ -130,7 +130,7 @@ export async function exchange(
   const data = (body as { data?: ExchangeResult } | undefined)?.data;
   if (!data || !Array.isArray(data.registries)) {
     throw new ExchangeError(
-      "Resposta inesperada da troca de identidade.",
+      "Unexpected identity exchange response.",
       response.status,
     );
   }

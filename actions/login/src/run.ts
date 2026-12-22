@@ -23,14 +23,14 @@ async function requestToken(
 ): Promise<string> {
   if (!process.env.ACTIONS_ID_TOKEN_REQUEST_URL) {
     throw new Error(
-      "Token OIDC indisponível. Adicione `permissions: id-token: write` ao job (ou ao workflow). Em pull requests de forks o GitHub não emite o token.",
+      "OIDC token unavailable. Add `permissions: id-token: write` to the job (or the workflow). GitHub does not issue the token to pull requests from forks.",
     );
   }
   try {
     return await deps.getIDToken(audience);
   } catch (error) {
     throw new Error(
-      `Falha ao obter o token OIDC do GitHub: ${(error as Error).message}`,
+      `Failed to get the GitHub OIDC token: ${(error as Error).message}`,
     );
   }
 }
@@ -44,7 +44,7 @@ export async function run(deps: Dependencies = defaults): Promise<void> {
 
   if (!UUID.test(rule) && !project) {
     throw new Error(
-      "`rule` é o nome da regra: informe também `project` (id do projeto).",
+      "`rule` is a rule name: also set `project` (the project id).",
     );
   }
 
@@ -58,6 +58,16 @@ export async function run(deps: Dependencies = defaults): Promise<void> {
   for (const credential of result.registries)
     core.setSecret(credential.password);
 
+  const hosts = new Set<string>();
+  for (const credential of result.registries) {
+    if (hosts.has(credential.host)) {
+      throw new Error(
+        `The exchange returned more than one registry on host ${credential.host}; docker keeps one credential per host. A rule allows at most one registry per location: report this to Optidata Cloud support.`,
+      );
+    }
+    hosts.add(credential.host);
+  }
+
   const selected = filter
     ? result.registries.filter(
         (r) =>
@@ -69,26 +79,19 @@ export async function run(deps: Dependencies = defaults): Promise<void> {
   if (selected.length === 0) {
     throw new Error(
       filter
-        ? `Nenhum registry da regra corresponde a \`registry: ${filter}\`. Disponíveis: ${result.registries.map((r) => r.registry).join(", ") || "nenhum"}.`
-        : "A regra não concede acesso a nenhum registry.",
+        ? `No registry of the rule matches \`registry: ${filter}\`. Available: ${result.registries.map((r) => r.registry).join(", ") || "none"}.`
+        : "The rule does not grant access to any registry.",
     );
   }
 
-  const logged = new Set<string>();
   for (const credential of selected) {
-    if (logged.has(credential.host)) {
-      core.warning(
-        `Mais de um registry no host ${credential.host}: o docker guarda uma credencial por host, valendo a de ${credential.registry}. Use \`registry\` para escolher.`,
-      );
-    }
     await deps.dockerLogin(
       credential.host,
       credential.username,
       credential.password,
     );
-    logged.add(credential.host);
     core.info(
-      `Login em ${credential.registry} (${credential.access}) até ${credential.expires_at}.`,
+      `Logged in to ${credential.registry} (${credential.access}) until ${credential.expires_at}.`,
     );
   }
 
