@@ -1,0 +1,34 @@
+name: OCS Registry Login
+description: Faz login nos registries da Optidata Cloud usando a identidade OIDC do GitHub Actions, sem segredos guardados.
+author: Optidata Cloud
+branding:
+  icon: lock
+  color: blue
+inputs:
+  rule:
+    description: Id ou nome da regra de identidade de workload.
+    required: true
+  project:
+    description: Id do projeto. Obrigatório quando `rule` é o nome da regra.
+    required: false
+  registry:
+    description: Filtra os registries da regra por id, endereço (host/namespace) ou host.
+    required: false
+  api-url:
+    description: URL da API da Optidata Cloud.
+    required: false
+    default: https://cloud.optidata.com
+  audience:
+    description: Audience do token OIDC.
+    required: false
+    default: https://cloud.optidata.com
+outputs:
+  registry:
+    description: Endereço do primeiro registry com login feito (host/namespace).
+  registries:
+    description: JSON com os registries com login feito (sem segredos).
+  expires-at:
+    description: Validade das credenciais (ISO 8601).
+runs:
+  using: node24
+  main: dist/index.js
